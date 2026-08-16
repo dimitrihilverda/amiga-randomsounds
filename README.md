@@ -24,10 +24,10 @@ actually has at run time and never calls anything that isn't there.
 | Random playback, shuffle bag | yes | yes | yes |
 | IFF 8SVX | yes | yes | yes |
 | Tooltypes and CLI options | yes | yes | yes |
-| Global hotkeys, Exchange, "run it again to stop it" | — | yes | yes |
+| Global hotkeys and Exchange | — | yes | yes |
 | WAV/AIFF/… via `datatypes.library` | — | — | yes |
 | `PATTERN` syntax | `#?`, `*`, `?` | full AmigaDOS | full AmigaDOS |
-| How to stop it | `Break` | hotkey, Exchange, second launch, `Break` | same |
+| How to stop it | `Break` | hotkey, Exchange, `Break` | same |
 
 The first line it writes to the log tells you which tier it picked, e.g.
 `started, exec V40, dos V40, commodities yes, datatypes yes`.
@@ -68,18 +68,20 @@ Also verified:
   `Ping Blip Chirp`, `Ping Blip Chirp`, `Blip Chirp Ping`, `Chirp …`, and never repeated a
   file across a round boundary.
 - **`Run >NIL: <NIL:` really detaches** — the startup-sequence carried on.
-- **A second launch stops the first**, as `NBU_UNIQUE` should.
+- **A second launch leaves the first alone.** The running copy logged
+  `a second copy was launched; carrying on` and kept playing for another nine rounds,
+  while the new copy logged `already running; leaving that copy alone and exiting`.
 - **The datatypes fallback is graceful.** When `datatypes.library` was present but could
   not classify the file, it logged the reason and quietly played it with the built-in 8SVX
   loader instead.
 
 Still untested: the `NEXTKEY` hotkey, WAV specifically (`wav.datatype` was never part of
-OS 3.x — it is an separate install, so only the datatypes *path* could be verified, using
+OS 3.x — it is a separate install, so only the datatypes *path* could be verified, using
 `8svx.datatype`), and real hardware.
 
-**Known wart:** if you stop it by launching a second copy *while `LOG` is on*, the last
-line of the log can come out mangled — both processes append to the same file and the two
-final writes can land on the same offset. Diagnostics only; playback is unaffected.
+**Known wart:** if two copies write to the same `LOG` file at the same moment, a line can
+come out mangled — both append to the same file and the two writes can land on the same
+offset. Diagnostics only; playback is unaffected.
 
 ## Installing
 
@@ -141,6 +143,8 @@ Hotkey syntax is the standard commodities one: `ctrl alt s`, `rcommand help`,
 - Whole samples are loaded into Chip RAM, so very large files on a stock A500 may fail;
   they're skipped and logged rather than crashing.
 - Compressed (Fibonacci-delta) 8SVX is skipped — resave those uncompressed.
+- Starting a second copy while one is already running is harmless: the new one notices,
+  says so in the log and exits, and the running copy carries on playing.
 - The hotkeys are swallowed, so they won't type stray characters into whatever window has
   focus.
 

@@ -10,8 +10,8 @@
  *   Kickstart 1.3 (V34)  - random playback of IFF 8SVX, tooltypes and CLI
  *                          options, but no hotkeys and no Exchange (there is no
  *                          commodities.library). Stop it with Break.
- *   Kickstart 2.0 (V37)  - adds the commodity: global hotkeys, Exchange, and
- *                          "start it again to stop it".
+ *   Kickstart 2.0 (V37)  - adds the commodity: global hotkeys and Exchange.
+ *                          Starting a second copy leaves the running one alone.
  *   Kickstart 3.0 (V39)  - adds datatypes, so WAV/AIFF/... play too if you have
  *                          the matching sound datatype installed.
  *
@@ -492,8 +492,14 @@ static void HandleCx(void)
                 ActivateCxObj(gBroker, 1L);
                 break;
             case CXCMD_KILL:
-            case CXCMD_UNIQUE:
                 gQuit = TRUE;
+                break;
+            case CXCMD_UNIQUE:
+                /* Somebody launched a second copy. The usual commodity habit is
+                 * to take that as "stop", but this program is silent for minutes
+                 * at a time, so a puzzled second double-click would leave nothing
+                 * running at all. Carry on; the new copy exits by itself. */
+                Log2("a second copy was launched; carrying on", NULL);
                 break;
             default:
                 break;
@@ -994,7 +1000,7 @@ static BOOL SetupBroker(const char *quitKey, const char *nextKey, LONG pri)
     }
 
     gCxPort = MakePort();
-    if (!gCxPort) return FALSE;
+    if (!gCxPort) { Log2("could not create the commodity message port", NULL); return FALSE; }
     gCxSig = 1UL << gCxPort->mp_SigBit;
 
     memset(&nb, 0, sizeof(nb));
@@ -1008,7 +1014,13 @@ static BOOL SetupBroker(const char *quitKey, const char *nextKey, LONG pri)
     nb.nb_Port    = gCxPort;
 
     gBroker = CxBroker(&nb, NULL);
-    if (!gBroker) return FALSE;              /* already running -> that copy quits */
+    if (!gBroker) {
+        /* NBU_UNIQUE: a copy is already running, so this one bows out and
+         * leaves it playing. Say so plainly - a bare "could not create broker"
+         * reads like a fault when nothing is actually wrong. */
+        Log2("already running; leaving that copy alone and exiting", NULL);
+        return FALSE;
+    }
 
     if (quitKey && *quitKey) {
         filter = CxFilter((STRPTR)quitKey);
@@ -1030,7 +1042,10 @@ static BOOL SetupBroker(const char *quitKey, const char *nextKey, LONG pri)
         }
     }
 
-    if (CxObjError(gBroker)) return FALSE;
+    if (CxObjError(gBroker)) {
+        Log2("the commodity broker reported an error", NULL);
+        return FALSE;
+    }
 
     ActivateCxObj(gBroker, 1L);
     return TRUE;
@@ -1119,8 +1134,7 @@ int main(int argc, char **argv)
     if (!SetupBroker((const char *)ArgStr("QUITKEY", "ctrl alt s"),
                      (const char *)ArgStr("NEXTKEY", "ctrl alt n"),
                      cxpri)) {
-        Log2("could not create commodity broker", NULL);
-        goto cleanup;
+        goto cleanup;               /* SetupBroker already logged the reason */
     }
 
     if (!SetupTimer()) {
