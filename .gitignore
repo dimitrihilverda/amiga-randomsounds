@@ -1,0 +1,5 @@
+_stage/
+__pycache__/
+*.pyc
+*.o
+from_adf.bin
