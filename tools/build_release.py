@@ -21,6 +21,9 @@ import mk8svx                  # noqa: E402
 
 VOLUME = "RandomSounds"
 
+# PLAYATSTART and LOG are deliberately ON in the shipped icon. Without them a
+# fresh double-click is silent for the first 60-300 seconds, which reads as "it
+# does nothing". Put either in brackets to switch it off.
 TOOLTYPES = [
     "SOUNDDIR=PROGDIR:Sounds",
     "MINDELAY=60",
@@ -29,10 +32,10 @@ TOOLTYPES = [
     "QUITKEY=ctrl alt s",
     "NEXTKEY=ctrl alt n",
     "PATTERN=#?",
-    "(PLAYATSTART=NO)",
+    "PLAYATSTART=YES",
+    "LOG=RAM:RandomSounds.log",
     "(PRECEDENCE=0)",
     "(CX_PRIORITY=0)",
-    "(LOG=RAM:RandomSounds.log)",
     "DONOTWAIT",
 ]
 
@@ -71,8 +74,10 @@ def build_stage(exe, stage):
     dn, ds = A.drawer_images()
 
     with open(os.path.join(stage, "RandomSounds.info"), "wb") as f:
+        # 8 KB rather than the 4 KB minimum: NewDTObject() can be stack-hungry,
+        # and a Workbench-launched tool gets exactly what the icon asks for.
         f.write(A.build_icon(A.WBTOOL, A.W, A.H, tn, ts,
-                             tooltypes=TOOLTYPES, stack=4096))
+                             tooltypes=TOOLTYPES, stack=8192))
     with open(os.path.join(stage, "Sounds.info"), "wb") as f:
         f.write(A.build_icon(A.WBDRAWER, A.W, A.H, dn, ds, drawer=True))
     with open(os.path.join(stage, "Source.info"), "wb") as f:

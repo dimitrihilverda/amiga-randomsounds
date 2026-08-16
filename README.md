@@ -83,10 +83,19 @@ final writes can land on the same offset. Diagnostics only; playback is unaffect
 
 ## Installing
 
-**From the ADF** — write it to a Gotek/floppy, open the disk on Workbench, drag
-`RandomSounds` and the `Sounds` drawer wherever you want them. The icon already carries
-all the tooltypes, including `DONOTWAIT`, so dropping it straight into `SYS:WBStartup`
-works as-is.
+**From the ADF** — write it to a Gotek/floppy and open the disk on Workbench. You can
+double-click `RandomSounds` straight from the disk to try it; the shipped icon has
+`PLAYATSTART=YES`, so you get a sound immediately and then one every 60–300 seconds. It
+also has `LOG=RAM:RandomSounds.log` switched on, so if nothing happens you can read why.
+Put either tooltype in brackets — `(PLAYATSTART=NO)` — to turn it off.
+
+To install it, drag `RandomSounds` and the `Sounds` drawer wherever you want them. The
+icon already carries every tooltype, including `DONOTWAIT`, so dropping it straight into
+`SYS:WBStartup` works as-is.
+
+Note the delay is the whole point of the program: with the defaults it is quiet for one to
+five minutes between sounds. If you start it *without* `PLAYATSTART` and hear nothing, it
+is almost certainly waiting rather than broken — turn `LOG` on to confirm.
 
 **Shell / user-startup** — add this to `S:User-Startup`:
 
